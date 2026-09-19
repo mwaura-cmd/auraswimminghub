@@ -6,6 +6,8 @@
   --surface-soft: rgba(19, 78, 74, 0.35);
   --primary: #14b8a6;
   --primary-strong: #0d9488;
+  --gold: #f59e0b;
+  --gold-strong: #d97706;
   --text: #f0fdfa;
   --muted: #9ce7df;
   --ring: rgba(20, 184, 166, 0.45);
@@ -23,9 +25,12 @@
 }
 
 body {
-  background: radial-gradient(circle at 18% 20%, rgba(13, 148, 136, 0.2), transparent 42%),
+  /* Deep ocean blue gradient — layered depth like looking into deep water */
+  background:
+    radial-gradient(circle at 18% 20%, rgba(13, 148, 136, 0.22), transparent 42%),
     radial-gradient(circle at 80% 0%, rgba(20, 184, 166, 0.18), transparent 34%),
-    linear-gradient(145deg, #02060e 0%, #03131a 55%, #021013 100%);
+    radial-gradient(circle at 50% 80%, rgba(2, 48, 80, 0.35), transparent 50%),
+    linear-gradient(145deg, #020c1b 0%, #031b2e 40%, #02060e 100%);
   color: var(--text);
   font-family: var(--font-inter), sans-serif;
 }
@@ -39,32 +44,60 @@ h4 {
   letter-spacing: -0.02em;
 }
 
+/* Grid overlay */
 .aura-bg::before {
   content: "";
   pointer-events: none;
   position: fixed;
   inset: 0;
   opacity: 0.23;
-  background-image: linear-gradient(rgba(20, 184, 166, 0.16) 1px, transparent 1px),
+  background-image:
+    linear-gradient(rgba(20, 184, 166, 0.16) 1px, transparent 1px),
     linear-gradient(90deg, rgba(20, 184, 166, 0.12) 1px, transparent 1px);
   background-size: 66px 66px;
 }
 
+/* Water caustic light shimmer overlay */
+.aura-bg::after {
+  content: "";
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  opacity: 0.035;
+  background: radial-gradient(ellipse 80px 80px at 20% 30%, rgba(103,232,249,1), transparent),
+    radial-gradient(ellipse 60px 60px at 70% 60%, rgba(34,211,238,1), transparent),
+    radial-gradient(ellipse 50px 50px at 50% 80%, rgba(103,232,249,1), transparent);
+  animation: caustic-drift 12s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes caustic-drift {
+  0% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(15px, -8px) scale(1.04); }
+  66% { transform: translate(-10px, 12px) scale(0.97); }
+  100% { transform: translate(8px, -5px) scale(1.02); }
+}
+
+/* Enhanced glass cards — more intense frost */
 .glass-card {
-  background: rgba(0, 0, 0, 0.8);
-  border: 1px solid rgba(20, 184, 166, 0.2);
-  backdrop-filter: blur(12px);
+  background: rgba(0, 0, 0, 0.82);
+  border: 1px solid rgba(20, 184, 166, 0.22);
+  border-top-color: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(20px);
   box-shadow: 0 0 0 rgba(20, 184, 166, 0), inset 0 0 24px rgba(20, 184, 166, 0.06);
   transition: box-shadow 220ms ease, border-color 220ms ease, transform 220ms ease;
 }
 
 .glass-card:hover {
-  border-color: rgba(20, 184, 166, 0.55);
-  box-shadow: 0 0 24px rgba(20, 184, 166, 0.28), inset 0 0 32px rgba(20, 184, 166, 0.1);
+  border-color: rgba(20, 184, 166, 0.6);
+  box-shadow: 0 0 32px rgba(20, 184, 166, 0.32), inset 0 0 32px rgba(20, 184, 166, 0.1);
   transform: translateY(-2px);
 }
 
+/* Primary button — with ripple effect */
 .btn-primary {
+  position: relative;
+  overflow: hidden;
   border-radius: 999px;
   background: linear-gradient(135deg, var(--primary), var(--primary-strong));
   color: #031917;
@@ -73,8 +106,25 @@ h4 {
   transition: box-shadow 220ms ease, transform 220ms ease;
 }
 
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(255,255,255,0.35) 0%, transparent 70%);
+  opacity: 0;
+  transform: scale(0);
+  transition: transform 0.5s ease, opacity 0.5s ease;
+  border-radius: 999px;
+}
+
+.btn-primary:active::after {
+  opacity: 1;
+  transform: scale(2.5);
+  transition: 0s;
+}
+
 .btn-primary:hover {
-  box-shadow: 0 0 20px rgba(20, 184, 166, 0.5);
+  box-shadow: 0 0 24px rgba(20, 184, 166, 0.55);
   transform: translateY(-1px);
 }
 
@@ -100,6 +150,12 @@ h4 {
 
 .teal-ring {
   box-shadow: 0 0 0 1px rgba(20, 184, 166, 0.25), 0 0 24px rgba(20, 184, 166, 0.2);
+}
+
+/* Mobile menu slide-down animation */
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes aura-marquee-slide {
@@ -173,6 +229,7 @@ h4 {
   width: min(90vw, 370px);
   border-radius: 1rem;
   border: 1px solid rgba(20, 184, 166, 0.28);
+  border-top-color: rgba(255, 255, 255, 0.08);
   background: linear-gradient(160deg, rgba(2, 6, 23, 0.9), rgba(8, 47, 46, 0.42));
   padding: 1rem;
   animation: aura-rise-in 650ms ease both;
@@ -211,5 +268,9 @@ h4 {
     opacity: 1;
     transform: none;
     transition: none;
+  }
+
+  .aura-bg::after {
+    animation: none;
   }
 }
