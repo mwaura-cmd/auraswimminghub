@@ -8,7 +8,6 @@ import { AuthProvider } from "@/components/providers/auth-provider";
 import { ScrollReveal } from "@/components/scroll-reveal";
 import { ScrollToTop } from "@/components/scroll-to-top";
 import { Preloader } from "@/components/preloader";
-import { MobileBookingBar } from "@/components/mobile-booking-bar";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -65,7 +64,6 @@ export default function RootLayout({
             <SiteFooter />
             <ScrollReveal />
             <ScrollToTop />
-            <MobileBookingBar />
           </div>
         </AuthProvider>
       </body>
