@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
+import "./public-site.css";
 import { SiteNavbar } from "@/components/site-navbar";
 import { SiteFooter } from "@/components/site-footer";
 import { AuthProvider } from "@/components/providers/auth-provider";
-import { ScrollReveal } from "@/components/scroll-reveal";
 import { ScrollToTop } from "@/components/scroll-to-top";
-import { Preloader } from "@/components/preloader";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -20,12 +19,12 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "Aura Swimming Hub",
-  description: "Premium swimming academy platform",
+  title: { default: "Aura Swimming Hub | Swimming Lessons in Embu", template: "%s | Aura Swimming Hub" },
+  description: "Swimming lessons for kids, teens, and adults at Mountain Breeze Hotel in Embu, Kenya.",
   icons: {
-    icon: "/brand-logo.png",
-    shortcut: "/brand-logo.png",
-    apple: "/brand-logo.png",
+    icon: "/aura-mark.png",
+    shortcut: "/aura-mark.png",
+    apple: "/aura-mark.png",
   },
 };
 
@@ -48,8 +47,7 @@ export default function RootLayout({
 
   return (
     <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} h-full antialiased`}>
-      <body className="min-h-full aura-bg text-aura-text">
-        <Preloader />
+      <body className="min-h-full text-aura-text">
         <Script
           id="firebase-config"
           strategy="beforeInteractive"
@@ -58,11 +56,11 @@ export default function RootLayout({
           }}
         />
         <AuthProvider>
-          <div className="relative flex min-h-screen flex-col overflow-x-hidden">
+          <div className="relative flex min-h-screen flex-col overflow-x-clip">
+            <a href="#main-content" className="site-skip-link">Skip to content</a>
             <SiteNavbar />
-            <main className="flex-1 pt-24">{children}</main>
+            <main id="main-content" tabIndex={-1} className="site-main flex-1">{children}</main>
             <SiteFooter />
-            <ScrollReveal />
             <ScrollToTop />
           </div>
         </AuthProvider>

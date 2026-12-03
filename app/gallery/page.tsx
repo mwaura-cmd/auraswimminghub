@@ -253,12 +253,12 @@ export default function GalleryPage() {
   }, [previewId, visibleItems]);
 
   return (
-    <div className="section-shell pb-20">
+    <div className="site-width public-section site-gallery">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-4xl">Gallery</h1>
+          <h1 className="public-heading public-heading-large">Poolside gallery</h1>
           <p className="mt-3 max-w-2xl text-teal-50/70">
-            Moments from classes, drills, technique sessions, and achievements.
+            Photos and videos from lessons and training at Aura.
           </p>
         </div>
 

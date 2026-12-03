@@ -1,24 +1,22 @@
-import Link from "next/link";
-import { PROGRAMS } from "@/lib/constants";
+import type { Metadata } from "next";
+import { ProgramList } from "@/components/program-list";
+
+export const metadata: Metadata = {
+  title: "Swimming Programs",
+  description: "Find swimming lessons for toddlers, children, teens, and adults in Embu, plus competitive training and water treading.",
+};
 
 export default function ProgramsPage() {
   return (
-    <div className="section-shell pb-20">
-      <h1 className="text-4xl">Programs</h1>
-      <p className="mt-3 max-w-2xl text-teal-50/75">
-        Precision-designed training tracks for each age and performance level.
-      </p>
-      <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {PROGRAMS.map((program) => (
-          <article key={program} className="glass-card rounded-2xl p-6">
-            <h2 className="text-xl">{program}</h2>
-            <p className="mt-2 text-sm text-teal-50/75">Weekly lesson plans, coach feedback loops, and measurable progression outcomes.</p>
-            <Link className="btn-primary mt-5 inline-flex" href="/book">
-              Book Program
-            </Link>
-          </article>
-        ))}
-      </div>
+    <div className="public-page">
+      <section className="site-width public-section" aria-labelledby="programs-title">
+        <header className="public-page-intro">
+          <p className="public-kicker">Lessons in Embu</p>
+          <h1 id="programs-title" className="public-heading public-heading-large">Swimming programs</h1>
+          <p>Start with the basics, build up to longer swims, or work on the skills you need for your next race.</p>
+        </header>
+        <ProgramList />
+      </section>
     </div>
   );
 }

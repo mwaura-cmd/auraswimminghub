@@ -5,8 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { PROGRAMS } from "@/lib/constants";
-import { BILLING_CYCLE_LABEL, BILLING_CYCLE_MULTIPLIER, DAILY_RATE_KES, computeAmountKes, formatKes } from "@/lib/pricing";
+import { PROGRAM_DETAILS, PROGRAMS } from "@/lib/constants";
+import { BILLING_CYCLE_LABEL, computeAmountKes, formatKes } from "@/lib/pricing";
 import { createBooking } from "@/lib/realtimedb";
 import { BookingInput } from "@/lib/types";
 
@@ -21,6 +21,13 @@ const PROGRAM_OPTIONS = [
 const LEARNER_GROUP_OPTIONS = ["Toddlers", "Kids", "Teens", "Adults"] as const;
 
 const BILLING_CYCLE_OPTIONS = ["daily", "weekly", "monthly"] as const;
+
+const CONTACT_FIELDS = [
+  { name: "fullName", label: "Your full name", type: "text", autoComplete: "name", error: "Enter your full name." },
+  { name: "email", label: "Email", type: "email", autoComplete: "email", error: "Enter a valid email address." },
+  { name: "phone", label: "Phone", type: "tel", autoComplete: "tel", error: "Enter your phone number." },
+  { name: "learnerName", label: "Learner name", type: "text", autoComplete: "off", error: "Enter the learner name." },
+] as const;
 
 const bookingSchema = z.object({
   program: z.enum(PROGRAM_OPTIONS),
@@ -52,6 +59,9 @@ const initialValues: BookingFormValues = {
 
 export function BookingFlow() {
   const searchParams = useSearchParams();
+  const selectedGroup = LEARNER_GROUP_OPTIONS.find((group) => group === searchParams.get("group"));
+  const selectedProgram = PROGRAMS.find((program) => program === searchParams.get("program"));
+  const program = selectedProgram ?? (selectedGroup === "Adults" || selectedGroup === "Teens" ? selectedGroup : initialValues.program);
   const [step, setStep] = useState(1);
   const [status, setStatus] = useState<"idle" | "submitting" | "confirmed">("idle");
   const [confirmationRef, setConfirmationRef] = useState("");
@@ -77,7 +87,7 @@ export function BookingFlow() {
 
         const payload = (await verifyResponse.json()) as {
           data?: { status?: string; reference?: string };
-          bookingUpdateError?: string;
+          bookingUpdated?: boolean;
         };
 
         if (payload.data?.status === "success") {
@@ -85,9 +95,7 @@ export function BookingFlow() {
           setStatus("confirmed");
           setStep(4);
 
-          if (payload.bookingUpdateError) {
-            setVerifyWarning(payload.bookingUpdateError);
-          }
+          setVerifyWarning(payload.bookingUpdated ? "" : "Your payment went through. Please contact Aura to confirm your lesson.");
         }
       } catch {
         // keep the form available for retry
@@ -101,10 +109,15 @@ export function BookingFlow() {
     register,
     handleSubmit,
     watch,
+    trigger,
     formState: { errors },
   } = useForm<BookingFormValues>({
     resolver: zodResolver(bookingSchema),
-    defaultValues: initialValues,
+    defaultValues: {
+      ...initialValues,
+      program,
+      learnerGroup: selectedGroup ?? PROGRAM_DETAILS[program].learnerGroup ?? initialValues.learnerGroup,
+    },
   });
 
   const form = watch();
@@ -162,138 +175,127 @@ export function BookingFlow() {
     }
   });
 
+  async function goToDetails() {
+    if (await trigger(["date", "time"], { shouldFocus: true })) {
+      setStep(3);
+    }
+  }
+
   return (
-    <div className="glass-card rounded-3xl p-6 md:p-8">
-      <div className="mb-6 grid grid-cols-4 gap-2 text-xs uppercase tracking-[0.18em]">
-        {["Program & Pricing", "Date & Time", "Details", "Pay"].map((label, index) => (
-          <button
-            key={label}
-            type="button"
-            disabled={index + 1 > step}
-            className={`rounded-full px-3 py-2 text-left ${
-              step >= index + 1 ? "bg-teal-500/30 text-teal-50" : "bg-black/70 text-teal-200/45"
-            }`}
-            onClick={() => setStep(index + 1)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <form onSubmit={submitBooking} className="space-y-5">
-        {step === 1 && (
-          <div>
-            <label className="mb-2 block text-sm text-teal-100">Choose Program</label>
-            <select {...register("program")} className="w-full rounded-xl border border-teal-500/30 bg-black/70 p-3 outline-none focus:ring-2 focus:ring-teal-500/50">
-              {PROGRAMS.map((program) => (
-                <option key={program} value={program}>
-                  {program}
-                </option>
-              ))}
-            </select>
-
-            <div className="mt-4 grid gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm text-teal-100">Learner Group</label>
-                <select {...register("learnerGroup")} className="w-full rounded-xl border border-teal-500/30 bg-black/70 p-3 outline-none focus:ring-2 focus:ring-teal-500/50">
-                  {LEARNER_GROUP_OPTIONS.map((group) => (
-                    <option key={group} value={group}>
-                      {group}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm text-teal-100">Billing Plan</label>
-                <select {...register("billingCycle")} className="w-full rounded-xl border border-teal-500/30 bg-black/70 p-3 outline-none focus:ring-2 focus:ring-teal-500/50">
-                  {BILLING_CYCLE_OPTIONS.map((cycle) => (
-                    <option key={cycle} value={cycle}>
-                      {BILLING_CYCLE_LABEL[cycle]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="glass-card mt-4 rounded-xl p-3 text-sm">
-              <p className="text-teal-100/80">Daily rate: {formatKes(DAILY_RATE_KES[form.learnerGroup])}</p>
-              <p className="mt-1 text-teal-100/80">
-                {BILLING_CYCLE_LABEL[form.billingCycle]} multiplier: x{BILLING_CYCLE_MULTIPLIER[form.billingCycle]}
-              </p>
-              <p className="mt-2 font-semibold text-teal-50">Charge now: {formatKes(payableAmountKes)}</p>
-            </div>
-
-            <button type="button" className="btn-primary mt-5" onClick={() => setStep(2)}>
-              Continue
+    <div className="booking-panel">
+      <ol className="booking-steps" aria-label="Booking steps">
+        {["Program", "Schedule", "Details", "Confirm"].map((label, index) => (
+          <li key={label}>
+            <button
+              type="button"
+              aria-current={index + 1 === step ? "step" : undefined}
+              disabled={status === "confirmed" || index + 1 > step}
+              onClick={() => setStep(index + 1)}
+            >
+              {label}
             </button>
-          </div>
+          </li>
+        ))}
+      </ol>
+
+      <form onSubmit={submitBooking} className="booking-form" noValidate>
+        {step === 1 && (
+          <>
+            <h2>Choose a program</h2>
+            <label htmlFor="booking-program">
+              Program
+              <select id="booking-program" {...register("program")}>
+                {PROGRAMS.map((program) => <option key={program} value={program}>{program}</option>)}
+              </select>
+            </label>
+            <div className="booking-fields">
+              <label htmlFor="booking-group">
+                Learner group
+                <select id="booking-group" {...register("learnerGroup")}>
+                  {LEARNER_GROUP_OPTIONS.map((group) => <option key={group} value={group}>{group}</option>)}
+                </select>
+              </label>
+              <label htmlFor="booking-plan">
+                Plan
+                <select id="booking-plan" {...register("billingCycle")}>
+                  {BILLING_CYCLE_OPTIONS.map((cycle) => <option key={cycle} value={cycle}>{BILLING_CYCLE_LABEL[cycle]}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="booking-summary">
+              <p>{BILLING_CYCLE_LABEL[form.billingCycle]} plan</p>
+              <strong>{formatKes(payableAmountKes)}</strong>
+            </div>
+            <button type="button" className="public-button public-button-dark" onClick={() => setStep(2)}>Continue</button>
+          </>
         )}
 
         {step === 2 && (
-          <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <label className="mb-2 block text-sm text-teal-100">Preferred Date</label>
-              <input type="date" {...register("date")} className="w-full rounded-xl border border-teal-500/30 bg-black/70 p-3" />
-              {errors.date && <p className="mt-2 text-xs text-rose-300">Date is required.</p>}
+          <>
+            <h2>Choose a preferred time</h2>
+            <p>All lesson times are local to Embu.</p>
+            <div className="booking-fields">
+              {(["date", "time"] as const).map((field) => (
+                <div key={field}>
+                  <label htmlFor={`booking-${field}`}>
+                    {field === "date" ? "Preferred date" : "Preferred time"}
+                    <input
+                      type={field}
+                      id={`booking-${field}`}
+                      aria-invalid={!!errors[field]}
+                      aria-describedby={errors[field] ? `booking-${field}-error` : undefined}
+                      {...register(field)}
+                    />
+                  </label>
+                  {errors[field] && <p className="booking-error" id={`booking-${field}-error`} role="alert">Choose a {field}.</p>}
+                </div>
+              ))}
             </div>
-            <div>
-              <label className="mb-2 block text-sm text-teal-100">Preferred Time</label>
-              <input type="time" {...register("time")} className="w-full rounded-xl border border-teal-500/30 bg-black/70 p-3" />
-              {errors.time && <p className="mt-2 text-xs text-rose-300">Time is required.</p>}
-            </div>
-            <button type="button" className="btn-primary md:col-span-2" onClick={() => setStep(3)}>
-              Continue
-            </button>
-          </div>
+            <button type="button" className="public-button public-button-dark" onClick={() => void goToDetails()}>Continue</button>
+          </>
         )}
 
         {step === 3 && (
-          <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <label className="mb-2 block text-sm text-teal-100">Full Name</label>
-              <input {...register("fullName")} className="w-full rounded-xl border border-teal-500/30 bg-black/70 p-3" />
+          <>
+            <h2>Your details</h2>
+            <div className="booking-fields">
+              {CONTACT_FIELDS.map(({ name, label, type, autoComplete, error }) => (
+                <div key={name}>
+                  <label htmlFor={`booking-${name}`}>
+                    {label}
+                    <input
+                      id={`booking-${name}`}
+                      type={type}
+                      autoComplete={autoComplete}
+                      aria-invalid={!!errors[name]}
+                      aria-describedby={errors[name] ? `booking-${name}-error` : undefined}
+                      {...register(name)}
+                    />
+                  </label>
+                  {errors[name] && <p className="booking-error" id={`booking-${name}-error`} role="alert">{error}</p>}
+                </div>
+              ))}
             </div>
-            <div>
-              <label className="mb-2 block text-sm text-teal-100">Email</label>
-              <input type="email" {...register("email")} className="w-full rounded-xl border border-teal-500/30 bg-black/70 p-3" />
+            <label htmlFor="booking-notes">
+              Notes (optional)
+              <textarea id="booking-notes" rows={3} {...register("notes")} />
+            </label>
+            <div className="booking-summary">
+              <p>{summary}</p>
+              <strong>{formatKes(payableAmountKes)}</strong>
             </div>
-            <div>
-              <label className="mb-2 block text-sm text-teal-100">Phone</label>
-              <input {...register("phone")} className="w-full rounded-xl border border-teal-500/30 bg-black/70 p-3" />
-            </div>
-            <div>
-              <label className="mb-2 block text-sm text-teal-100">Learner Name</label>
-              <input {...register("learnerName")} className="w-full rounded-xl border border-teal-500/30 bg-black/70 p-3" />
-            </div>
-            <div className="md:col-span-2">
-              <label className="mb-2 block text-sm text-teal-100">Notes</label>
-              <textarea {...register("notes")} className="min-h-20 w-full rounded-xl border border-teal-500/30 bg-black/70 p-3" />
-            </div>
-
-            <div className="glass-card rounded-xl p-3 text-sm md:col-span-2">
-              <p>Summary: {summary}</p>
-              <p className="mt-1 font-semibold text-teal-50">Amount: {formatKes(payableAmountKes)}</p>
-            </div>
-
-            {paymentError && (
-              <p className="rounded-xl border border-rose-500/40 bg-rose-900/20 p-3 text-sm text-rose-200 md:col-span-2">
-                {paymentError}
-              </p>
-            )}
-
-            <button disabled={status === "submitting"} type="submit" className="btn-primary md:col-span-2">
-              {status === "submitting" ? "Processing payment..." : `Pay ${formatKes(payableAmountKes)} via Paystack`}
+            {paymentError && <p className="booking-error" role="alert">{paymentError}</p>}
+            <button disabled={status === "submitting"} type="submit" className="public-button public-button-dark">
+              {status === "submitting" ? "Processing payment..." : `Pay ${formatKes(payableAmountKes)} with Paystack`}
             </button>
-          </div>
+          </>
         )}
 
         {step === 4 && (
-          <div className="rounded-2xl border border-teal-400/35 bg-teal-500/10 p-6 text-center">
-            <h3 className="text-2xl">Payment Confirmed</h3>
-            <p className="mt-2 text-teal-100/80">Reference: {confirmationRef}</p>
-            <p className="mt-2 text-sm text-teal-100/70">Your lesson slot is reserved. A confirmation message will follow shortly.</p>
-            {verifyWarning && <p className="mt-3 text-xs text-amber-200">{verifyWarning}</p>}
+          <div className="booking-confirmation" role="status">
+            <h2>Payment confirmed</h2>
+            <p>Reference {confirmationRef}</p>
+            {verifyWarning ? <p>{verifyWarning}</p> : <p>Your lesson slot is reserved. A confirmation message will follow shortly.</p>}
           </div>
         )}
       </form>

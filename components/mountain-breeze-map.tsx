@@ -1,55 +1,35 @@
-const HOTEL_LOCATION = {
-  name: "Mountain Breeze Hotel",
-  displayAddress: "Mountain breeze, Embu-Nairobi Highway, Embu, Manyatta, Embu, Kenya",
-  latitude: -0.4943115,
-  longitude: 37.4668956,
-};
+import { SESSION_HOURS, WHATSAPP_URL } from "@/lib/constants";
 
-function buildMapUrls() {
-  return {
-    embedUrl: `https://maps.google.com/maps?q=Mountain+Breeze+Hotel,+Embu&t=&z=15&ie=UTF8&iwloc=&output=embed`,
-    openStreetMapUrl: `https://www.openstreetmap.org/?mlat=${HOTEL_LOCATION.latitude}&mlon=${HOTEL_LOCATION.longitude}#map=17/${HOTEL_LOCATION.latitude}/${HOTEL_LOCATION.longitude}`,
-    googleMapsUrl: `https://www.google.com/maps?q=${HOTEL_LOCATION.latitude},${HOTEL_LOCATION.longitude}`,
-  };
-}
+const GOOGLE_MAP = "https://www.google.com/maps/search/?api=1&query=Mountain+Breeze+Hotel%2C+Embu";
+const MAP_EMBED = "https://maps.google.com/maps?q=Mountain+Breeze+Hotel,+Embu&t=&z=15&ie=UTF8&iwloc=&output=embed";
 
 export function MountainBreezeMap() {
-  const { embedUrl, openStreetMapUrl, googleMapsUrl } = buildMapUrls();
-
   return (
-    <section className="section-shell mt-20">
-      <div className="rounded-3xl border border-teal-500/30 bg-black/70 p-6 md:p-8">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs uppercase tracking-[0.25em] text-teal-300">Find Us</p>
-            <h2 className="mt-2 text-3xl">Mountain Breeze Hotel Map</h2>
-            <p className="mt-2 max-w-2xl text-sm text-teal-50/75">{HOTEL_LOCATION.displayAddress}</p>
-          </div>
-
-          <div className="flex flex-wrap gap-2 text-sm">
-            <a href={googleMapsUrl} target="_blank" rel="noreferrer" className="btn-secondary">
-              Open In Google Maps
-            </a>
-            <a href={openStreetMapUrl} target="_blank" rel="noreferrer" className="btn-secondary">
-              Open In OpenStreetMap
-            </a>
-          </div>
+    <section id="visit" className="venue-section site-width public-section" aria-labelledby="venue-title">
+      <div className="venue-info">
+        <p className="public-kicker">Come to the pool</p>
+        <h2 id="venue-title" className="public-heading">Mountain Breeze Hotel</h2>
+        <p>Embu–Nairobi Highway, Embu, Kenya</p>
+        <dl className="site-hours">
+          {SESSION_HOURS.map(({ days, times }) => (
+            <div key={days}>
+              <dt>{days}</dt>
+              <dd>{times}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="public-actions">
+          <a href={GOOGLE_MAP} className="public-button public-button-dark">Get directions</a>
+          <a href={WHATSAPP_URL} className="public-text-link">Ask us on WhatsApp</a>
         </div>
-
-        <div className="overflow-hidden rounded-2xl border border-teal-500/25 bg-black/40">
-          <iframe
-            title="Mountain Breeze Hotel location map"
-            src={embedUrl}
-            className="h-[340px] w-full md:h-[420px]"
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-          />
-        </div>
-
-        <p className="mt-3 text-xs text-teal-200/70">
-          Location: Mountain Breeze Hotel, Embu-Nairobi Highway.
-        </p>
       </div>
+      <iframe
+        title="Map showing Mountain Breeze Hotel in Embu"
+        src={MAP_EMBED}
+        className="venue-map"
+        loading="lazy"
+        referrerPolicy="no-referrer-when-downgrade"
+      />
     </section>
   );
 }
